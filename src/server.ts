@@ -41,6 +41,7 @@ async function createUser(email: string, password: string, p: z.infer<typeof Pro
 
 const app = express();
 app.use(express.json());
+app.get("/health", (_req, res) => void res.send("ok"));
 app.use("/api", routes);
 app.post("/mcp", requireUser, handleMcp);
 
