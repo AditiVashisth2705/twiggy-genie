@@ -1,3 +1,6 @@
+import { handleMcp } from "./mcp.ts";
+import { routes } from "./routes.ts";
+import { createCommerceTables } from "./commerce.ts";
 import express from "express";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
@@ -38,6 +41,8 @@ async function createUser(email: string, password: string, p: z.infer<typeof Pro
 
 const app = express();
 app.use(express.json());
+app.use("/api", routes);
+app.post("/mcp", requireUser, handleMcp);
 
 app.post("/api/auth/signup", async (req, res) => {
   const body = Signup.safeParse(req.body);
@@ -73,5 +78,6 @@ app.get("/api/profile", requireUser, async (_req, res) => {
 });
 
 await createTables();
+await createCommerceTables();
 const port = Number(process.env.PORT ?? 4000);
 app.listen(port, () => console.log(`Server running on http://localhost:${port}`));
