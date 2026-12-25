@@ -1,0 +1,73 @@
+# Twiggy Genie
+
+Food ordering for AI assistants: a commerce API, a remote MCP server, and Genie, a web chat agent that uses the same MCP tools.
+
+- **MCP endpoint:** `https://twiggy-genie-9dfv.onrender.com/mcp` (Streamable HTTP, bearer token per user)
+- **Health check:** `https://twiggy-genie-9dfv.onrender.com/health`
+- The free instance sleeps when idle, so the first request can take about a minute.
+
+## Get a test token
+
+```bash
+curl -X POST https://twiggy-genie-9dfv.onrender.com/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+`diet` is `veg`, `jain`, `eggetarian` or `nonveg`. The response is `{"token":"..."}`.
+
+## Connect with MCP Inspector
+
+```bash
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-9dfv.onrender.com/mcp \
+  --transport http --method tools/list --header "Authorization: Bearer YOUR_TOKEN"
+```
+
+## Tools
+
+| Tool | Purpose |
+|---|---|
+| `search_restaurants` | Open restaurants in the user's city (cuisine, veg, price, rating, ETA) |
+| `get_menu` | Dishes that are safe for the user |
+| `add_to_cart` | Add a quantity (negative removes) |
+| `view_cart` | Current cart |
+| `preview_order` | Bill and confirmation id (5 minutes) |
+| `place_order` | Needs a valid confirmation id |
+| `track_order` | Order status |
+| `cancel_order` | Only while `PLACED` or `ACCEPTED` |
+
+## Run locally
+
+Backend (needs a PostgreSQL URL in `.env` as `DATABASE_URL`):
+
+```bash
+npm install
+npx tsx --env-file=.env seed.ts
+npx tsx --env-file=.env src/server.ts
+```
+
+Genie, with `genie/.env.local` containing `MCP_URL`, `MCP_TOKEN`, `GOOGLE_GENERATIVE_AI_API_KEY` and optionally `GEMINI_MODEL`:
+
+```bash
+cd genie
+npm install
+npm run dev
+```
+
+## Tests
+
+```bash
+npm test
+```
+
+## Eval results
+
+Not yet recorded here.
+
+## Known limitations
+
+- Genie uses one configured user token; the web app has no sign up or log in screen. Sign up and log in exist as API endpoints.
+- Delivery time uses straight-line distance at 20 km/h.
+- The second confirmation for large orders is a flag (`confirmHighTotal`). An external agent could set it without really asking the user.
+- A restaurant must be marked open and be within its opening hours (IST).
+- Order status is simulated from elapsed time (delivered after 5 minutes).
