@@ -2,7 +2,7 @@
 
 Food ordering for AI assistants: a commerce API, a remote MCP server, and Genie, a web chat agent that uses the same MCP tools.
 
-- **Chat app:** `YOUR-VERCEL-URL`
+- **Chat app:** `https://twiggy-genie-one-kohl.vercel.app`
 - **MCP endpoint:** `https://twiggy-genie-9dfv.onrender.com/mcp` (Streamable HTTP, bearer token per user)
 - **Health check:** `https://twiggy-genie-9dfv.onrender.com/health`
 - The free instance sleeps when idle, so the first request can take about a minute.
