@@ -87,7 +87,7 @@ Full results: [genie/eval-report.md](genie/eval-report.md). The checks are autom
 Notes on this run:
 
 - Intents 15 and 29 are marked fail because no open restaurant in that city had chicken biryani, so Genie offered an alternative instead.
-- Intents 2 and 27 were run after a small prompt fix. The other results are from the earlier prompt.
+- Intent 27 did not run. Intent 2 is a real miss: Genie said no Jain food was available although Jain-safe dishes existed.
 
 ## Known limitations
 
