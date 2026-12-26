@@ -5,7 +5,7 @@ import {
   getToolName, isToolUIPart,
   lastAssistantMessageIsCompleteWithApprovalResponses,
 } from "ai";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Cart = {
   restaurant: string | null;
@@ -20,6 +20,44 @@ function Chat({ onLogout }: { onLogout: () => void }) {
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
   });
   const busy = status === "submitted" || status === "streaming";
+
+  // Voice uses the browser's own speech features, so no API key is needed
+  const [speak, setSpeak] = useState(false);
+  const [listening, setListening] = useState(false);
+  const mic = useRef<any>(null);
+  const [Recognition] = useState<any>(() =>
+    typeof window === "undefined" ? null
+      : (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition ?? null);
+
+  function toggleMic() {
+    if (listening) return mic.current?.stop();
+    window.speechSynthesis?.cancel();
+    const r = new Recognition();
+    r.lang = "en-IN";
+    r.onresult = (e: any) => setInput(e.results[0][0].transcript);
+    r.onend = () => setListening(false);
+    r.onerror = () => setListening(false);
+    mic.current = r;
+    setListening(true);
+    r.start();
+  }
+
+  // Read Genie's reply aloud once it is complete
+  useEffect(() => {
+    const last = messages.at(-1);
+    if (!speak || status !== "ready" || last?.role !== "assistant") return;
+    let text = last.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ");
+    if (last.parts.some((p) => isToolUIPart(p) && p.state === "approval-requested"))
+      text += " Please press Yes or No to confirm your order.";
+    window.speechSynthesis?.cancel();
+    window.speechSynthesis?.speak(new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, "")));
+  }, [messages, status, speak]);
+
+  // Stop the microphone and the voice on log out
+  useEffect(() => () => {
+    mic.current?.abort();
+    window.speechSynthesis?.cancel();
+  }, []);
 
   // Count finished tool calls, so the cart refreshes after each one
   const toolsDone = messages
@@ -38,9 +76,15 @@ function Chat({ onLogout }: { onLogout: () => void }) {
       <section className="flex-1">
         <div className="mb-4 flex items-center justify-between">
           <h1 className="text-2xl font-bold">Twiggy Genie 🧞</h1>
-          <button className="rounded border border-gray-400 px-3 py-1 text-sm" onClick={onLogout}>
-            Log out
-          </button>
+          <div className="flex gap-2">
+            <button className="rounded border border-gray-400 px-3 py-1 text-sm" aria-pressed={speak}
+              onClick={() => { window.speechSynthesis?.cancel(); setSpeak(!speak); }}>
+              {speak ? "🔊 Voice on" : "🔇 Voice off"}
+            </button>
+            <button className="rounded border border-gray-400 px-3 py-1 text-sm" onClick={onLogout}>
+              Log out
+            </button>
+          </div>
         </div>
 
         <div className="space-y-3">
@@ -91,6 +135,12 @@ function Chat({ onLogout }: { onLogout: () => void }) {
           <input className="flex-1 rounded border border-gray-400 p-2" value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Show me veg pizza under 300" />
+          {Recognition && (
+            <button type="button" aria-label="Speak your order" onClick={toggleMic}
+              className={`rounded border border-gray-400 px-3 ${listening ? "bg-red-500 text-white" : ""}`}>
+              {listening ? "■" : "🎤"}
+            </button>
+          )}
           <button className="rounded bg-orange-500 px-4 text-white" disabled={busy}>Send</button>
         </form>
       </section>
