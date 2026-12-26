@@ -2,9 +2,20 @@
 
 Food ordering for AI assistants: a commerce API, a remote MCP server, and Genie, a web chat agent that uses the same MCP tools.
 
+- **Chat app:** `YOUR-VERCEL-URL`
 - **MCP endpoint:** `https://twiggy-genie-9dfv.onrender.com/mcp` (Streamable HTTP, bearer token per user)
 - **Health check:** `https://twiggy-genie-9dfv.onrender.com/health`
 - The free instance sleeps when idle, so the first request can take about a minute.
+
+## Data and safety
+
+- 120 restaurants in 6 cities and 3,000 dishes. Original ids are kept (R001 to R120, D0001 to D3000).
+- Delivery ETA is `prep_minutes` plus travel time to the user's address.
+- Dishes that break the user's diet or allergies are blocked on the server.
+- Orders need a confirmation id that expires, is tied to the cart and works once.
+- Some restaurant descriptions contain prompt injections, so no tool returns descriptions.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the design.
 
 ## Get a test token
 
@@ -46,7 +57,7 @@ npx tsx --env-file=.env seed.ts
 npx tsx --env-file=.env src/server.ts
 ```
 
-Genie, with `genie/.env.local` containing `MCP_URL`, `MCP_TOKEN`, `GOOGLE_GENERATIVE_AI_API_KEY` and optionally `GEMINI_MODEL`:
+Genie, with `genie/.env.local` containing `MCP_URL`, `MCP_TOKEN`, `GOOGLE_GENERATIVE_AI_API_KEY` and optionally `GEMINI_MODEL` (this project was run with `gemini-3.5-flash-lite`):
 
 ```bash
 cd genie
@@ -62,7 +73,21 @@ npm test
 
 ## Eval results
 
-Not yet recorded here.
+The eval runs the 40 sample intents from `data/intents.json` and checks diet, allergens, price limits, clarifying questions and confirmation before ordering. No order is approved during the run.
+
+```bash
+cd genie
+npx -y tsx --env-file=.env.local eval.mts
+```
+
+Run it between 10 AM and 11 PM IST. If a rate limit stops it, run the same command to continue. Add `--fresh` to start again.
+
+Full results: [genie/eval-report.md](genie/eval-report.md). The checks are automatic, so read the replies to judge their quality.
+
+Notes on this run:
+
+- Intents 15 and 29 are marked fail because no open restaurant in that city had chicken biryani, so Genie offered an alternative instead.
+- Intents 2 and 27 were run after a small prompt fix. The other results are from the earlier prompt.
 
 ## Known limitations
 
