@@ -13,7 +13,7 @@ type Cart = {
   total: number;
 };
 
-export default function Home() {
+function Chat({ onLogout }: { onLogout: () => void }) {
   const [input, setInput] = useState("");
   const [cart, setCart] = useState<Cart | null>(null);
   const { messages, sendMessage, status, error, addToolApprovalResponse } = useChat({
@@ -36,7 +36,12 @@ export default function Home() {
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-6 p-6 md:flex-row">
       <section className="flex-1">
-        <h1 className="mb-4 text-2xl font-bold">Twiggy Genie 🧞</h1>
+        <div className="mb-4 flex items-center justify-between">
+          <h1 className="text-2xl font-bold">Twiggy Genie 🧞</h1>
+          <button className="rounded border border-gray-400 px-3 py-1 text-sm" onClick={onLogout}>
+            Log out
+          </button>
+        </div>
 
         <div className="space-y-3">
           {messages.map((m) => (
@@ -105,5 +110,104 @@ export default function Home() {
         )}
       </aside>
     </main>
+  );
+}
+
+const field = "w-full rounded border border-gray-400 bg-transparent p-2";
+
+function Login({ onDone }: { onDone: () => void }) {
+  const [signup, setSignup] = useState(false);
+  const [form, setForm] = useState({ email: "", password: "", diet: "veg", city: "Pune" });
+  const [allergens, setAllergens] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function send(action: "login" | "signup" | "demo") {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...form, allergens }),
+      });
+      const data = await res.json();
+      if (res.ok) return onDone();
+      setError(data.error);
+    } catch {
+      setError("Server is waking up. Try again in a minute.");
+    }
+    setBusy(false);
+  }
+
+  const set = (key: keyof typeof form) =>
+    (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
+
+  return (
+    <main className="mx-auto max-w-sm p-6">
+      <h1 className="mb-4 text-2xl font-bold">Twiggy Genie 🧞</h1>
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); send(signup ? "signup" : "login"); }}>
+        <input className={field} type="email" required placeholder="Email"
+          value={form.email} onChange={set("email")} />
+        <input className={field} type="password" required minLength={8} placeholder="Password (8+ characters)"
+          value={form.password} onChange={set("password")} />
+
+        {signup && <p className="text-sm text-gray-500">Your food preferences</p>}
+        <div className="flex gap-2">
+          <select aria-label="Diet" className={field} value={form.diet} onChange={set("diet")}>
+            {["veg", "jain", "eggetarian", "nonveg"].map((d) => <option key={d}>{d}</option>)}
+          </select>
+          <select aria-label="City" className={field} value={form.city} onChange={set("city")}>
+            {["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"].map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+        <div className="flex flex-wrap gap-3 text-sm">
+          Allergies:
+          {["peanut", "tree_nut", "dairy", "gluten", "soy", "egg", "shellfish"].map((a) => (
+            <label key={a} className="flex items-center gap-1">
+              <input type="checkbox" checked={allergens.includes(a)}
+                onChange={() => setAllergens(allergens.includes(a) ? allergens.filter((x) => x !== a) : [...allergens, a])} />
+              {a.replace("_", " ")}
+            </label>
+          ))}
+        </div>
+
+        {error && <p className="text-red-500">{error}</p>}
+        <button className="w-full rounded bg-orange-500 p-2 text-white" disabled={busy}>
+          {busy ? "Please wait..." : signup ? "Sign up" : "Log in"}
+        </button>
+      </form>
+
+      <button className="mt-3 w-full rounded border border-gray-400 p-2" disabled={busy}
+        onClick={() => send("demo")}>
+        Try demo (no signup)
+      </button>
+      <p className="mt-1 text-center text-xs text-gray-500">
+        Sign up and demo use the diet, city and allergies selected above.
+      </p>
+      <button className="mt-3 w-full text-sm underline" onClick={() => { setSignup(!signup); setError(""); }}>
+        {signup ? "I already have an account" : "Create a new account"}
+      </button>
+    </main>
+  );
+}
+
+export default function Home() {
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth")
+      .then((r) => r.json())
+      .then((d) => setLoggedIn(!!d.user))
+      .catch(() => setLoggedIn(false));
+  }, []);
+
+  if (loggedIn === null) return <p className="p-6 text-gray-500">Loading...</p>;
+  if (!loggedIn) return <Login onDone={() => setLoggedIn(true)} />;
+  return (
+    <Chat onLogout={async () => {
+      await fetch("/api/auth", { method: "DELETE" });
+      setLoggedIn(false);
+    }} />
   );
 }

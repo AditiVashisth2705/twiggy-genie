@@ -57,7 +57,7 @@ npx tsx --env-file=.env seed.ts
 npx tsx --env-file=.env src/server.ts
 ```
 
-Genie, with `genie/.env.local` containing `MCP_URL`, `MCP_TOKEN`, `GOOGLE_GENERATIVE_AI_API_KEY` and optionally `GEMINI_MODEL` (this project was run with `gemini-3.5-flash-lite`):
+Genie, with `genie/.env.local` containing `MCP_URL`, `GOOGLE_GENERATIVE_AI_API_KEY` and optionally `GEMINI_MODEL` (this project was run with `gemini-3.5-flash-lite`):
 
 ```bash
 cd genie
@@ -91,7 +91,7 @@ Notes on this run:
 
 ## Known limitations
 
-- Genie uses one configured user token; the web app has no sign up or log in screen. Sign up and log in exist as API endpoints.
+- The web app has sign up, log in and a demo button. All visitors share one Gemini API quota.
 - Delivery time uses straight-line distance at 20 km/h.
 - The second confirmation for large orders is a flag (`confirmHighTotal`). An external agent could set it without really asking the user.
 - A restaurant must be marked open and be within its opening hours (IST).

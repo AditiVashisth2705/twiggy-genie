@@ -4,6 +4,7 @@ import {
   convertToModelMessages, createUIMessageStreamResponse, isStepCount,
   streamText, toUIMessageStream, type UIMessage,
 } from "ai";
+import { cookies } from "next/headers";
 
 export const maxDuration = 60;
 
@@ -24,6 +25,9 @@ If preview_order warns that the total is high, stop and ask the user. Set
 confirmHighTotal only after they agree in a later message.`;
 
 export async function POST(req: Request) {
+  const token = (await cookies()).get("token")?.value;
+  if (!token) return Response.json({ error: "Please log in" }, { status: 401 });
+
   const { messages }: { messages: UIMessage[] } = await req.json();
 
   // Connect to our MCP server on Render and fetch the 8 tools
@@ -31,7 +35,7 @@ export async function POST(req: Request) {
     transport: {
       type: "http",
       url: process.env.MCP_URL!,
-      headers: { Authorization: `Bearer ${process.env.MCP_TOKEN}` },
+      headers: { Authorization: `Bearer ${token}` },
     },
   });
   const tools = await mcp.tools();
